@@ -1,0 +1,30 @@
+{
+  "simulation_count": 11,
+  "asset_attack_frequency": {
+    "Database": 11,
+    "HR-PC": 9,
+    "HR-Server": 10
+  },
+  "entry_point_frequency": {
+    "HR-PC": 9,
+    "Database": 1,
+    "HR-Server": 1
+  },
+  "attack_path_frequency": {
+    "HR-PC -> HR-Server -> Database": 9,
+    "Database": 1,
+    "HR-Server -> Database": 1
+  },
+  "goal_frequency": {
+    "Assess ransomware resilience": 3,
+    "Encrypt Database": 1,
+    "HR-Server": 6,
+    "Database": 1
+  },
+  "mitigation_frequency": {
+    "Disable Compromised Endpoint": 12,
+    "Enable MFA": 11,
+    "Block Lateral Movement": 18
+  },
+  "critical_asset_impact_frequency": {}
+}

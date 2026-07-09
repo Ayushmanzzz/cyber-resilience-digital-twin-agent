@@ -1,0 +1,24 @@
+{
+    "assets": [
+      {
+        "id": "HR-PC",
+        "type": "Laptop",
+        "critical": false,
+        "connected_to": ["HR-Server"]
+      },
+      {
+        "id": "HR-Server",
+        "type": "Server",
+        "critical": false,
+        "connected_to": ["Database"]
+      },
+      {
+        "id": "Database",
+        "type": "Database",
+        "critical": true,
+        "connected_to": []
+      }
+    ],
+    "entry_point": "HR-PC",
+    "target": "Database"
+  }
