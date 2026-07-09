@@ -29,11 +29,11 @@ export function TwinIntelligenceCard({ memory }: TwinIntelligenceCardProps) {
     )
   }
 
-  const topRiskAsset = memory.top_attacked_assets[0]?.asset ?? "N/A"
-  const topEntryPoint = memory.top_entry_points[0]?.entry_point ?? "N/A"
-  const topMitigation = memory.most_recommended_mitigations[0]?.mitigation ?? "N/A"
-  const topAttackChain = memory.most_common_attack_paths[0]?.path ?? "N/A"
-  const topCriticalAsset = memory.most_impacted_critical_assets[0]?.asset ?? "N/A"
+  const topRiskAsset = memory.top_attacked_assets[0]?.asset ?? "No data available"
+  const topEntryPoint = memory.top_entry_points[0]?.entry_point ?? "No data available"
+  const topMitigation = memory.most_recommended_mitigations[0]?.mitigation ?? "No data available"
+  const topAttackChain = memory.most_common_attack_paths[0]?.path ?? "No data available"
+  const topCriticalAsset = memory.most_impacted_critical_assets[0]?.asset ?? "No data available"
 
   return (
     <Card>

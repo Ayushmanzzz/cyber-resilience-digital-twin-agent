@@ -8,28 +8,36 @@ LangGraph StateGraph.
 import logging
 
 from ..tools.router import tool_router
+from ..tools.attack_models import get_behaviour
 from .curiosity import generate_questions
 from .experiment import design_experiments
 from .experiment_analysis import ExperimentAnalysis, analyze_experiments
 from .hypothesis import generate_hypotheses
 from .llm import ReasoningEngine
+from .mission_parser import classify_mission
 from .state import AgentState
 from .twin_context import build_twin_context
 
 logger = logging.getLogger("agent")
 
-# Mapping from high-level goals → ordered queue of tool names.
-# The LLM reasons about goals; this map translates them into tool invocations.
+# Every resilience assessment runs the SAME full pipeline regardless of
+# mission type.  The attack model (set by the Mission Intent Parser)
+# is the only thing that changes between missions.
+_FULL_PIPELINE = [
+    "build_twin",
+    "plan_attack",
+    "simulate_attack",
+    "analyze_containment",
+    "evaluate_resilience",
+]
+
 _GOAL_TO_TOOL_QUEUE: dict[str, list[str]] = {
+    "assess_resilience": list(_FULL_PIPELINE),
+    # Backward-compat alias
+    "assess_ransomware_resilience": list(_FULL_PIPELINE),
+    # Single-step goals (for partial runs / testing)
     "build_digital_twin": ["build_twin"],
     "find_attack_paths": ["plan_attack"],
-    "assess_ransomware_resilience": [
-        "build_twin",
-        "plan_attack",
-        "simulate_attack",
-        "analyze_containment",
-        "evaluate_resilience",
-    ],
     "simulate_attack": ["simulate_attack"],
     "analyze_containment": ["analyze_containment"],
     "evaluate_resilience": ["evaluate_resilience"],
@@ -51,12 +59,22 @@ def reason_node(state: AgentState) -> AgentState:
 
     Before invoking the LLM a ``TwinContext`` is built from the current
     world state to capture a structured semantic summary of the environment.
+
+    The Mission Intent Parser also runs here to classify the mission into
+    an attack model — this is the only mission-specific parameter that
+    downstream tools consume.
     """
     logger.debug("node entered: Reason")
     state["twin_context"] = build_twin_context(state["world_state"])
     state["questions"] = generate_questions(state["twin_context"])
     state["hypotheses"] = generate_hypotheses(state["questions"], state["twin_context"])
     state["experiments"] = design_experiments(state["hypotheses"])
+
+    # Classify mission into an attack model
+    model_match = classify_mission(state["mission"])
+    state["attack_model"] = model_match.attack_model.value
+    logger.debug("Attack model: %s (confidence=%.2f)", state["attack_model"], model_match.confidence)
+
     engine = ReasoningEngine()
     result = engine.reason(state["mission"])
     state["reasoning"] = result["reasoning"]
@@ -69,8 +87,18 @@ def plan_node(state: AgentState) -> AgentState:
     """Translate the current goal into a human-readable plan (no tool names)."""
     logger.debug("node entered: Plan")
     goal = state.get("current_goal", "")
+    attack_model = state.get("attack_model", "generic")
 
-    if goal == "build_digital_twin":
+    if goal in ("assess_resilience", "assess_ransomware_resilience"):
+        state["plan"] = [
+            f"Classify mission as {attack_model} assessment",
+            "Build the digital twin",
+            "Discover attack paths",
+            "Simulate attack progression",
+            "Evaluate containment strategies",
+            "Evaluate cyber resilience",
+        ]
+    elif goal == "build_digital_twin":
         state["plan"] = [
             "Acquire network topology and asset inventory",
             "Construct digital twin from asset data",
@@ -79,14 +107,6 @@ def plan_node(state: AgentState) -> AgentState:
         state["plan"] = [
             "Identify entry points and target assets",
             "Enumerate all possible attack paths through the network",
-        ]
-    elif goal == "assess_ransomware_resilience":
-        state["plan"] = [
-            "Build the digital twin",
-            "Discover attack paths",
-            "Simulate attack progression",
-            "Evaluate containment strategies",
-            "Evaluate cyber resilience",
         ]
     elif goal:
         state["plan"] = [f"Work toward goal: {goal}"]
@@ -183,7 +203,7 @@ def evaluate_node(state: AgentState) -> AgentState:
 
 def _format_value(v: object) -> str:
     if v is None:
-        return "Not Available"
+        return "No data available"
     if isinstance(v, float):
         return f"{v:.2f}"
     return str(v)
@@ -216,7 +236,7 @@ def respond_node(state: AgentState) -> AgentState:
     if best_strategy_data:
         best_strategy = _format_value(best_strategy_data.get("name"))
     else:
-        best_strategy = "Not Available"
+        best_strategy = "No data available"
     confidence = _format_value(ev.get("confidence"))
 
     sim = ws.get("simulation", {})

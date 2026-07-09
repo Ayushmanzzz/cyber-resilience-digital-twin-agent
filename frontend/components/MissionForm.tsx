@@ -12,7 +12,7 @@ interface MissionFormProps {
 }
 
 export function MissionForm({ onResult }: MissionFormProps) {
-  const [mission, setMission] = useState("Assess ransomware resilience")
+  const [mission, setMission] = useState("")
   const [worldState, setWorldState] = useState<Record<string, unknown> | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -95,7 +95,7 @@ export function MissionForm({ onResult }: MissionFormProps) {
         {fileName && <p className="text-xs text-muted-foreground mt-1">Loaded: {fileName}</p>}
       </div>
 
-      <Button onClick={handleSubmit} disabled={loading}>
+      <Button onClick={handleSubmit} disabled={loading || !mission.trim()}>
         {loading && <LoadingSpinner />}
         {loading ? "Running..." : "Run Agent"}
       </Button>

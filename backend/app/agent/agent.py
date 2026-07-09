@@ -65,6 +65,7 @@ class DigitalTwinAgent:
             "hypotheses": [],
             "experiments": [],
             "experiment_analysis": ExperimentAnalysis(),
+            "attack_model": "generic",
         }
 
         final_state = self._workflow.invoke(initial_state)

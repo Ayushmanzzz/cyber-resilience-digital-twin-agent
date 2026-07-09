@@ -18,6 +18,7 @@ logger = logging.getLogger("llm")
 _ALLOWED_GOALS = frozenset({
     "build_digital_twin",
     "find_attack_paths",
+    "assess_resilience",
     "assess_ransomware_resilience",
     "simulate_attack",
     "analyze_containment",
@@ -25,51 +26,45 @@ _ALLOWED_GOALS = frozenset({
 })
 
 _GOAL_ALIASES: dict[str, str] = {
-    "build_digital_twin": "build_digital_twin",
-    "build a digital twin": "build_digital_twin",
-    "build digital twin": "build_digital_twin",
-    "construct digital twin": "build_digital_twin",
-    "find_attack_paths": "find_attack_paths",
-    "find attack paths": "find_attack_paths",
-    "find attack path": "find_attack_paths",
-    "discover attack paths": "find_attack_paths",
-    "assess_ransomware_resilience": "assess_ransomware_resilience",
-    "assess ransomware resilience": "assess_ransomware_resilience",
-    "ransomware assessment": "assess_ransomware_resilience",
-    "simulate_attack": "simulate_attack",
-    "simulate attack": "simulate_attack",
-    "attack simulation": "simulate_attack",
-    "analyze_containment": "analyze_containment",
-    "analyze containment": "analyze_containment",
-    "containment analysis": "analyze_containment",
-    "evaluate_resilience": "evaluate_resilience",
-    "evaluate resilience": "evaluate_resilience",
-    "resilience evaluation": "evaluate_resilience",
+    # Digital twin
+    "build_digital_twin": "assess_resilience",
+    "build a digital twin": "assess_resilience",
+    "build digital twin": "assess_resilience",
+    "construct digital twin": "assess_resilience",
+    # Attack paths
+    "find_attack_paths": "assess_resilience",
+    "find attack paths": "assess_resilience",
+    "find attack path": "assess_resilience",
+    "discover attack paths": "assess_resilience",
+    # Universal assessment
+    "assess_resilience": "assess_resilience",
+    "assess resilience": "assess_resilience",
+    "cyber resilience assessment": "assess_resilience",
+    "resilience assessment": "assess_resilience",
+    "perform assessment": "assess_resilience",
+    # Backward-compat alias
+    "assess_ransomware_resilience": "assess_resilience",
+    "assess ransomware resilience": "assess_resilience",
+    "ransomware assessment": "assess_resilience",
+    # Simulation / containment / evaluation
+    "simulate_attack": "assess_resilience",
+    "simulate attack": "assess_resilience",
+    "attack simulation": "assess_resilience",
+    "analyze_containment": "assess_resilience",
+    "analyze containment": "assess_resilience",
+    "containment analysis": "assess_resilience",
+    "evaluate_resilience": "assess_resilience",
+    "evaluate resilience": "assess_resilience",
+    "resilience evaluation": "assess_resilience",
 }
 
 
-_MISSION_GOAL_OVERRIDES: list[tuple[str, str]] = [
-    ("ransomware", "assess_ransomware_resilience"),
-    ("ransomware resilience", "assess_ransomware_resilience"),
-]
-
-
 def _normalise_goal(raw: str, mission: str = "") -> str:
-    """Map a raw goal string to one of the allowed canonical goals.
+    """Map a raw goal string to the universal ``assess_resilience`` goal.
 
-    Uses lowercase normalisation and a deterministic alias dictionary.
-    If no mapping is found the mission is checked for known keywords.
-    Otherwise defaults to ``assess_ransomware_resilience`` and a warning
-    is logged.
+    Every assessment mission executes the same pipeline — only the
+    attack model (set by the Mission Intent Parser) changes.
     """
-    # Mission-level override – when the mission clearly describes a
-    # known scenario, use the matching canonical goal regardless of
-    # what the model returned.
-    ml = mission.lower()
-    for keyword, goal in _MISSION_GOAL_OVERRIDES:
-        if keyword in ml:
-            return goal
-
     key = raw.strip().lower()
     key = re.sub(r"[^a-z0-9_ ]", "", key)
     key = re.sub(r"\s+", " ", key)
@@ -78,8 +73,8 @@ def _normalise_goal(raw: str, mission: str = "") -> str:
     if canonical is not None:
         return canonical
 
-    logger.warning("Unknown goal %r – defaulting to assess_ransomware_resilience", raw)
-    return "assess_ransomware_resilience"
+    logger.warning("Unknown goal %r – defaulting to assess_resilience", raw)
+    return "assess_resilience"
 
 
 _SYSTEM_PROMPT = (
@@ -94,9 +89,9 @@ _SYSTEM_PROMPT = (
     "Return a JSON object with exactly two keys:\n"
     '  "required_information": list of strings describing what data is needed\n'
     '  "next_goal": the single BEST goal for the mission selected from this list:\n'
+    '    - "assess_resilience"    (for any cyber resilience assessment)\n'
     '    - "build_digital_twin"   (when the mission requires constructing a network model)\n'
     '    - "find_attack_paths"    (when the mission asks to discover attack vectors)\n'
-    '    - "assess_ransomware_resilience"  (when the mission is about ransomware readiness)\n'
     '    - "simulate_attack"      (when the mission asks to run a simulation)\n'
     '    - "analyze_containment"  (when the mission asks to evaluate defenses)\n'
     '    - "evaluate_resilience"  (when the mission asks for a final assessment)\n\n'

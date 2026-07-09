@@ -39,7 +39,7 @@ export function SecurityRoadmapCard({ roadmap }: SecurityRoadmapCardProps) {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            {roadmap?.summary || "No simulation data available. Run simulations to generate a security roadmap."}
+            {roadmap?.summary || "No data available"}
           </p>
         </CardContent>
       </Card>

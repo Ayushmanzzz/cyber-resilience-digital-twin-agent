@@ -29,5 +29,6 @@ class AgentState(TypedDict):
     twin_context: TwinContext
     questions: list[Question]
     hypotheses: list[Hypothesis]
+    attack_model: str
     experiments: list[Experiment]
     experiment_analysis: ExperimentAnalysis

@@ -35,7 +35,7 @@ export function ContainmentCard({ bestStrategy, recommendation }: ContainmentCar
             </div>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Not Available</p>
+          <p className="text-sm text-muted-foreground">No data available</p>
         )}
         <hr className="border-muted" />
         <div>

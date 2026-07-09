@@ -26,7 +26,7 @@ def _estimate_reduction(
     """Return (expected_risk_reduction description, confidence) for a mitigation."""
     sim_count = freqs.get("simulation_count", 0)
     if sim_count == 0:
-        return ("Unknown – no simulation data available.", 0.0)
+        return ("No data available", 0.0)
 
     crit_freq = freqs.get("critical_asset_impact_frequency", {})
     mit_freq = freqs.get("mitigation_frequency", {})
@@ -105,7 +105,7 @@ def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
             "expected_risk_reduction": reduction_desc,
             "implementation_effort": effort,
             "confidence": round(confidence, 2),
-            "supporting_evidence": " ".join(evidence_parts) if evidence_parts else "No historical data available.",
+            "supporting_evidence": " ".join(evidence_parts) if evidence_parts else "No data available",
             "_score": round(raw_score, 4),
         }
 
@@ -172,17 +172,17 @@ def get_roadmap(
     freqs = twin_frequencies
     sim_count = freqs.get("simulation_count", 0)
 
-    current_risk = "UNKNOWN"
+    current_risk = "No data available"
     if current_evaluation:
-        current_risk = current_evaluation.get("overall_risk", "UNKNOWN")
+        current_risk = current_evaluation.get("overall_risk", "No data available")
 
     if sim_count == 0:
         return {
-            "overall_goal": "Establish baseline security assessment.",
+            "overall_goal": "No data available",
             "current_risk": current_risk,
             "projected_risk": current_risk,
             "roadmap": [],
-            "summary": "No simulation data available. Run simulations to generate a security roadmap.",
+            "summary": "No data available",
         }
 
     items = _build_items(freqs)
@@ -196,10 +196,10 @@ def get_roadmap(
         if "Network Segmentation" in item["title"]:
             depth_reduction = max(depth_reduction, 2)
     projected_idx = max(current_risk_idx - (1 if depth_reduction >= 2 else 0), 0)
-    projected_risk = _risk_str(projected_idx) if current_risk != "UNKNOWN" else current_risk
-    if current_risk == "UNKNOWN":
-        projected_risk = "UNKNOWN"
-        overall_goal = "Run simulations to assess current security posture."
+    projected_risk = _risk_str(projected_idx) if current_risk != "No data available" else current_risk
+    if current_risk == "No data available":
+        projected_risk = "No data available"
+        overall_goal = "No data available"
     else:
         overall_goal = (
             f"Reduce cyber resilience risk from {current_risk} to {projected_risk}"

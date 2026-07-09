@@ -54,6 +54,7 @@ def _make_state(world_state: dict[str, Any]) -> AgentState:
         "hypotheses": [],
         "experiments": [],
         "experiment_analysis": ExperimentAnalysis(),
+        "attack_model": "ransomware",
     }
 
 
@@ -632,7 +633,7 @@ class TestEvaluationEdgeCases:
         result = self.TOOL.execute(state)
         assert result["status"] == "success"
         ev = state["world_state"]["evaluation"]
-        assert ev["confidence"] == 0.35  # no data
+        assert ev["confidence"] == 0.0  # no data
 
     def test_high_risk_scenario(self) -> None:
         state = _make_state({})
@@ -652,7 +653,7 @@ class TestEvaluationEdgeCases:
         assert result["status"] == "success"
         ev = state["world_state"]["evaluation"]
         assert ev["overall_risk"] == "HIGH"
-        assert ev["confidence"] == 0.91  # has data
+        assert ev["confidence"] == 0.85  # has data
         assert ev["best_strategy"] is not None
 
     def test_confidence_bounds(self) -> None:

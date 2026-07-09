@@ -1,0 +1,172 @@
+export interface ScenarioTemplate {
+  id: string
+  name: string
+  description: string
+  entry_point: string
+  goal: string
+  steps: string[]
+  severity: "low" | "medium" | "high" | "critical"
+  mitre_category?: string
+}
+
+export const scenarioTemplates: ScenarioTemplate[] = [
+  {
+    id: "ransomware-phishing",
+    name: "Ransomware via Phishing",
+    description: "Attacker gains initial access through a phishing email, steals credentials, moves laterally, and deploys ransomware to encrypt a critical database.",
+    entry_point: "HR-PC",
+    goal: "Encrypt Database",
+    steps: [
+      "Phishing Email",
+      "Credential Theft",
+      "Lateral Movement",
+      "Encrypt Database",
+    ],
+    severity: "critical",
+    mitre_category: "TA0040",
+  },
+  {
+    id: "credential-theft",
+    name: "Credential Theft",
+    description: "Adversary uses social engineering or brute-force techniques to harvest user credentials and gain authenticated access to internal systems.",
+    entry_point: "VPN-Gateway",
+    goal: "Harvest user credentials for persistent access",
+    steps: [
+      "Reconnaissance of target users",
+      "Spear-phishing with credential harvesting link",
+      "Capture username and password",
+      "Authenticate as legitimate user",
+      "Establish persistence via token theft",
+    ],
+    severity: "high",
+    mitre_category: "TA0006",
+  },
+  {
+    id: "privilege-escalation",
+    name: "Privilege Escalation",
+    description: "Attacker exploits a misconfigured service or kernel vulnerability to elevate privileges from standard user to domain administrator.",
+    entry_point: "Dev-Server",
+    goal: "Escalate to domain administrator privileges",
+    steps: [
+      "Initial foothold on low-privilege account",
+      "Enumerate local privilege escalation vectors",
+      "Exploit vulnerable kernel driver",
+      "Dump LSASS for additional credentials",
+      "Move laterally with elevated token",
+    ],
+    severity: "high",
+    mitre_category: "TA0004",
+  },
+  {
+    id: "insider-threat",
+    name: "Insider Threat",
+    description: "A disgruntled employee with legitimate access exfiltrates sensitive intellectual property and sabotages internal systems.",
+    entry_point: "Research-Share",
+    goal: "Exfiltrate intellectual property and disrupt operations",
+    steps: [
+      "Disgruntled employee identifies valuable IP",
+      "Bypass DLP controls using encrypted archive",
+      "Exfiltrate data to personal cloud storage",
+      "Deploy logic bomb on critical file server",
+      "Trigger sabotage during peak hours",
+    ],
+    severity: "critical",
+    mitre_category: "TA0003",
+  },
+  {
+    id: "data-exfiltration",
+    name: "Data Exfiltration",
+    description: "Attacker steals sensitive customer data by compressing and tunnelling it through an encrypted C2 channel to an external server.",
+    entry_point: "App-Server",
+    goal: "Exfiltrate customer PII to external server",
+    steps: [
+      "Compromise application server via RCE",
+      "Discover and enumerate customer database",
+      "Stage and compress PII records",
+      "Encrypt payload and tunnel over DNS",
+      "Upload exfiltrated data to C2 endpoint",
+    ],
+    severity: "high",
+    mitre_category: "TA0010",
+  },
+  {
+    id: "vpn-compromise",
+    name: "VPN Compromise",
+    description: "Adversary exploits an unpatched VPN appliance vulnerability to bypass perimeter defences and gain internal network access.",
+    entry_point: "VPN-Gateway",
+    goal: "Establish encrypted tunnel into the internal network",
+    steps: [
+      "Scan internet-facing VPN appliance",
+      "Exploit known CVE in VPN software",
+      "Bypass MFA using session hijacking",
+      "Deploy backdoor on VPN concentrator",
+      "Route internal traffic through compromised VPN",
+    ],
+    severity: "critical",
+    mitre_category: "TA0001",
+  },
+  {
+    id: "supply-chain-attack",
+    name: "Supply Chain Attack",
+    description: "Attacker compromises a third-party software dependency to distribute malicious updates that infect downstream customers.",
+    entry_point: "Build-Server",
+    goal: "Inject backdoor into trusted software update",
+    steps: [
+      "Identify third-party CI/CD pipeline",
+      "Compromise build server via stolen SSH key",
+      "Inject malicious code into source repository",
+      "Sign trojanised package with legitimate certificate",
+      "Distribute backdoor via automatic update channel",
+    ],
+    severity: "critical",
+    mitre_category: "TA0001",
+  },
+  {
+    id: "sql-injection",
+    name: "SQL Injection",
+    description: "Adversary exploits unsanitised input fields in a web application to execute arbitrary SQL queries against the backend database.",
+    entry_point: "Web-App",
+    goal: "Extract and exfiltrate database contents",
+    steps: [
+      "Map web application endpoints",
+      "Identify unsanitised input parameter",
+      "Craft blind SQL injection payload",
+      "Extract schema and user credentials",
+      "Pivot to internal database server",
+    ],
+    severity: "high",
+    mitre_category: "TA0001",
+  },
+  {
+    id: "malware-propagation",
+    name: "Malware Propagation",
+    description: "A wormable malware strain self-replicates across the network by exploiting SMB vulnerabilities and weak passwords.",
+    entry_point: "Sales-PC",
+    goal: "Achieve self-sustaining worm propagation across all subnets",
+    steps: [
+      "Initial execution on unpatched workstation",
+      "Scan internal subnet for SMB vulnerabilities",
+      "Exploit EternalBlue-style SMB vulnerability",
+      "Drop payload on newly infected host",
+      "Repeat propagation across multiple subnets",
+    ],
+    severity: "high",
+    mitre_category: "TA0008",
+  },
+  {
+    id: "lateral-movement",
+    name: "Lateral Movement",
+    description: "Attacker uses pass-the-hash and RDP hopping techniques to navigate from a single compromised workstation toward high-value critical assets.",
+    entry_point: "IT-PC",
+    goal: "Reach domain controller and critical asset servers",
+    steps: [
+      "Compromise IT helpdesk workstation",
+      "Dump cached credentials using Mimikatz",
+      "Pass-the-hash to adjacent file server",
+      "RDP hop to engineering subnet",
+      "Access domain controller and exfiltrate NTDS.dit",
+    ],
+    severity: "high",
+    mitre_category: "TA0008",
+  },
+]

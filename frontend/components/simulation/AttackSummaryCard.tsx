@@ -34,7 +34,7 @@ export function AttackSummaryCard({
           <div>
             <span className="text-muted-foreground text-xs">Attack Type</span>
             <p className="font-medium capitalize">
-              {attackType && attackType !== "unknown" ? attackType.replace(/_/g, " ") : "Baseline Analysis"}
+              {attackType && attackType !== "unknown" ? attackType.replace(/_/g, " ") : "No data available"}
             </p>
           </div>
           <div>

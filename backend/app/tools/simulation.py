@@ -15,6 +15,7 @@ from typing import Any
 import networkx as nx
 
 from ..agent.state import AgentState
+from .attack_models import get_behaviour
 from .base import Tool, tool_result
 
 logger = logging.getLogger("simulation")
@@ -101,6 +102,10 @@ class SimulationEngine(Tool):
 
     def execute(self, state: AgentState) -> dict:
         try:
+            attack_model = state.get("attack_model", "generic")
+            behaviour = get_behaviour(attack_model)
+            logger.debug("Simulating attack model: %s (%s)", attack_model, behaviour.display_name)
+
             paths: list[list[str]] = state.get("world_state", {}).get("attack_paths", [])
             graph: nx.Graph | None = state.get("world_state", {}).get("graph")
 
@@ -110,6 +115,9 @@ class SimulationEngine(Tool):
                     "total_assets_impacted": 0,
                     "maximum_attack_depth": 0,
                     "critical_assets_impacted": 0,
+                    "attack_model": attack_model,
+                    "attack_model_display": behaviour.display_name,
+                    "preferred_mitigation": behaviour.preferred_mitigation,
                     "experiment_results": _build_experiment_results(state, paths),
                 }
                 return tool_result("success", self.name, "No attack paths to simulate")
@@ -121,14 +129,21 @@ class SimulationEngine(Tool):
                 _count_critical_assets(graph, paths) if graph is not None else 0
             )
 
+            # Apply propagation factor to estimate effective impact
+            effective_impact = max(1, int(len(all_impacted) * behaviour.propagation_factor))
+
             state["world_state"]["simulation"] = {
                 "timelines": timelines,
-                "total_assets_impacted": len(all_impacted),
+                "total_assets_impacted": effective_impact,
                 "maximum_attack_depth": max_depth,
                 "critical_assets_impacted": critical_count,
+                "attack_model": attack_model,
+                "attack_model_display": behaviour.display_name,
+                "preferred_mitigation": behaviour.preferred_mitigation,
+                "severity_weight": behaviour.severity_weight,
                 "experiment_results": _build_experiment_results(state, paths),
             }
 
-            return tool_result("success", self.name, "Attack simulation completed.")
+            return tool_result("success", self.name, f"{behaviour.display_name} simulation completed.")
         except Exception as exc:
             return tool_result("error", self.name, "Tool execution failed.", [str(exc)])

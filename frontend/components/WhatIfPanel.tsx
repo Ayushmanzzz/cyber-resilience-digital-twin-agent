@@ -273,7 +273,7 @@ export function WhatIfPanel({ assets, worldState, mission }: WhatIfPanelProps) {
             />
             <MetricRow
               label="Critical Assets Saved"
-              before={0}
+              before={result.comparison.critical_assets_saved}
               after={result.comparison.critical_assets_saved}
               good="higher"
             />

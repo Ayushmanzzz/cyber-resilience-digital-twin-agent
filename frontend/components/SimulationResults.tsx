@@ -3,35 +3,7 @@
 import { SimulationDashboard } from "./simulation/SimulationDashboard"
 import type { TwinMemorySummary } from "./simulation/TwinIntelligenceCard"
 import type { RoadmapResponse } from "./simulation/SecurityRoadmapCard"
-
-interface TimelineEntry {
-  time: number
-  asset: string
-  status: string
-}
-
-interface SimulationShape {
-  timelines: TimelineEntry[]
-  total_assets_impacted: number
-  maximum_attack_depth: number
-  critical_assets_impacted: number
-}
-
-interface EvaluationShape {
-  overall_risk: string
-  confidence: number
-  best_strategy: {
-    name: string
-    estimated_assets_saved: number
-    new_attack_depth: number
-    estimated_downtime: string
-  } | null
-}
-
-interface BeforeAfterShape {
-  entryPoint: string
-  risk: string
-}
+import type { SimulationShape, EvaluationShape, BeforeAfterShape } from "./simulation/types"
 
 interface SimulationResultsProps {
   attackType: string

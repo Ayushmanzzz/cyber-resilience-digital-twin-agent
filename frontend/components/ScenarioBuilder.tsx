@@ -1,10 +1,21 @@
 "use client"
 
 import { useState } from "react"
-import { X, Plus, Wand2 } from "lucide-react"
+import { X, Plus, Wand2, LayoutTemplate, FileText, PenTool } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent } from "@/components/ui/card"
 import { type Scenario } from "@/lib/types"
+import { scenarioTemplates, type ScenarioTemplate } from "@/lib/scenarioTemplates"
+
+type CreationMethod = "template" | "nl" | "manual"
+
+const severityColors: Record<string, string> = {
+  low: "bg-green-100 text-green-800",
+  medium: "bg-yellow-100 text-yellow-800",
+  high: "bg-orange-100 text-orange-800",
+  critical: "bg-red-100 text-red-800",
+}
 
 interface ScenarioBuilderProps {
   entryPoint: string
@@ -13,6 +24,7 @@ interface ScenarioBuilderProps {
 }
 
 export function ScenarioBuilder({ entryPoint, onCancel, onCreate }: ScenarioBuilderProps) {
+  const [method, setMethod] = useState<CreationMethod>("nl")
   const [name, setName] = useState("")
   const [localEntryPoint, setLocalEntryPoint] = useState(entryPoint)
   const [goal, setGoal] = useState("")
@@ -31,6 +43,13 @@ export function ScenarioBuilder({ entryPoint, onCancel, onCreate }: ScenarioBuil
 
   const removeStep = (index: number) => {
     setSteps((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const applyTemplate = (tpl: ScenarioTemplate) => {
+    setName(tpl.name)
+    setLocalEntryPoint(tpl.entry_point)
+    setGoal(tpl.goal)
+    setSteps(tpl.steps.length > 0 ? [...tpl.steps] : [""])
   }
 
   const handleGenerate = async () => {
@@ -80,31 +99,97 @@ export function ScenarioBuilder({ entryPoint, onCancel, onCreate }: ScenarioBuil
   return (
     <div className="space-y-3">
       <div>
-        <span className="text-xs text-muted-foreground">Describe Attack</span>
-        <div className="flex gap-1.5 mt-1">
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Attacker compromises HR-PC through phishing, steals credentials, moves laterally to HR-Server and encrypts Database."
-            className="min-h-[72px] text-xs"
-          />
+        <span className="text-xs text-muted-foreground font-medium">Choose Scenario Creation Method</span>
+        <div className="flex gap-3 mt-1.5">
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="radio"
+              name="creation-method"
+              checked={method === "template"}
+              onChange={() => setMethod("template")}
+              className="h-3.5 w-3.5"
+            />
+            <LayoutTemplate className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs">Template Library</span>
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="radio"
+              name="creation-method"
+              checked={method === "nl"}
+              onChange={() => setMethod("nl")}
+              className="h-3.5 w-3.5"
+            />
+            <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs">Natural Language</span>
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="radio"
+              name="creation-method"
+              checked={method === "manual"}
+              onChange={() => setMethod("manual")}
+              className="h-3.5 w-3.5"
+            />
+            <PenTool className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs">Manual Builder</span>
+          </label>
         </div>
-        <div className="flex mt-1.5">
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full gap-1.5 text-xs"
-            onClick={handleGenerate}
-            disabled={parsing || !description.trim()}
-          >
-            <Wand2 className="h-3.5 w-3.5" />
-            {parsing ? "Generating..." : "Generate Scenario"}
-          </Button>
-        </div>
-        {parseError && (
-          <p className="text-xs text-amber-600 mt-1">{parseError}</p>
-        )}
       </div>
+
+      {method === "template" && (
+        <div className="space-y-2">
+          <span className="text-xs text-muted-foreground font-medium">Template Library</span>
+          <div className="grid grid-cols-2 gap-2 max-h-[260px] overflow-y-auto pr-1">
+            {scenarioTemplates.map((tpl) => (
+              <Card
+                key={tpl.id}
+                className="cursor-pointer hover:border-primary/50 transition-colors"
+                onClick={() => applyTemplate(tpl)}
+              >
+                <CardContent className="p-2.5 space-y-1.5">
+                  <div className="flex items-start justify-between gap-1">
+                    <span className="text-xs font-medium leading-tight">{tpl.name}</span>
+                    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium leading-tight shrink-0 ${severityColors[tpl.severity]}`}>
+                      {tpl.severity}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground leading-tight line-clamp-2">{tpl.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {method === "nl" && (
+        <div>
+          <span className="text-xs text-muted-foreground">Describe Attack</span>
+          <div className="flex gap-1.5 mt-1">
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="e.g. Attacker compromises HR-PC through phishing, steals credentials, moves laterally to HR-Server and encrypts Database."
+              className="min-h-[72px] text-xs"
+            />
+          </div>
+          <div className="flex mt-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full gap-1.5 text-xs"
+              onClick={handleGenerate}
+              disabled={parsing || !description.trim()}
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              {parsing ? "Generating..." : "Generate Scenario"}
+            </Button>
+          </div>
+          {parseError && (
+            <p className="text-xs text-amber-600 mt-1">{parseError}</p>
+          )}
+        </div>
+      )}
 
       <hr className="border-border" />
 

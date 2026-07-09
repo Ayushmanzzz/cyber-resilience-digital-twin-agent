@@ -22,7 +22,7 @@ export function ComparisonCard({ beforeAfter, recommendedStrategy }: ComparisonC
           <div className="text-center">
             <span className="text-muted-foreground text-xs">Current Risk</span>
             <p className="font-semibold text-lg">
-              {beforeAfter?.risk || "Not Available"}
+              {beforeAfter?.risk || "No data available"}
             </p>
           </div>
 
@@ -32,7 +32,7 @@ export function ComparisonCard({ beforeAfter, recommendedStrategy }: ComparisonC
 
           <div className="text-center">
             <span className="text-muted-foreground text-xs">Recommended Strategy</span>
-            <p className="font-medium">{recommendedStrategy?.name || "Not Available"}</p>
+            <p className="font-medium">{recommendedStrategy?.name || "No data available"}</p>
           </div>
 
           <div className="flex justify-center">
@@ -51,7 +51,7 @@ export function ComparisonCard({ beforeAfter, recommendedStrategy }: ComparisonC
                 </p>
               </div>
             ) : (
-              <p className="font-medium">Not Available</p>
+              <p className="font-medium">No data available</p>
             )}
           </div>
         </div>

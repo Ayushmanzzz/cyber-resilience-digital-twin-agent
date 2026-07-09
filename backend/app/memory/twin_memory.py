@@ -15,6 +15,7 @@ _MEMORY_PATH = _MEMORY_DIR / "twin_memory_data.json"
 def _default_memory() -> dict:
     return {
         "simulation_count": 0,
+        "attack_model_frequency": {},
         "asset_attack_frequency": {},
         "entry_point_frequency": {},
         "attack_path_frequency": {},
@@ -57,6 +58,12 @@ class TwinMemory:
 
     def update_from_agent_result(self, agent_state: dict) -> None:
         ws: dict = agent_state.get("world_state", {})
+
+        # Track attack model frequency
+        attack_model = agent_state.get("attack_model") or "generic"
+        self._data["attack_model_frequency"][attack_model] = (
+            self._data["attack_model_frequency"].get(attack_model, 0) + 1
+        )
 
         entry_point = (
             ws.get("entry_point")
@@ -127,6 +134,12 @@ class TwinMemory:
         containment: dict = scenario_result.get("containment_analysis") or {}
         scenario: dict = scenario_result.get("scenario") or {}
 
+        # Track attack model frequency (from simulation metadata or fallback)
+        attack_model = simulation.get("attack_model") or "generic"
+        self._data["attack_model_frequency"][attack_model] = (
+            self._data["attack_model_frequency"].get(attack_model, 0) + 1
+        )
+
         entry_point = scenario.get("entry_point") or updated_ws.get("entry_point") or ""
         goal = scenario.get("goal") or scenario.get("name") or ""
 
@@ -175,6 +188,7 @@ class TwinMemory:
     def get_raw_frequencies(self) -> dict[str, Any]:
         return {
             "simulation_count": self._data["simulation_count"],
+            "attack_model_frequency": dict(self._data["attack_model_frequency"]),
             "asset_attack_frequency": dict(self._data["asset_attack_frequency"]),
             "entry_point_frequency": dict(self._data["entry_point_frequency"]),
             "attack_path_frequency": dict(self._data["attack_path_frequency"]),
