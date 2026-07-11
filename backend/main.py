@@ -1,5 +1,6 @@
 import logging
 from copy import deepcopy
+from dataclasses import asdict
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,6 +40,11 @@ class AgentResponse(BaseModel):
     reasoning: str
     plan: list[str]
     world_state: dict
+    attack_model: str = "generic"
+    root_cause_analysis: dict | None = None
+    predictive_risk: dict | None = None
+    experiment_recommendations: list[dict] | None = None
+    twin_intelligence: list[dict] | None = None
 
 
 # ── Scenario parser models ──────────────────────────────────────────────────
@@ -105,6 +111,10 @@ class ScenarioSimulationResult(BaseModel):
     evaluation: dict
     recommendation: str
     confidence: float
+    root_cause_analysis: dict | None = None
+    predictive_risk: dict | None = None
+    experiment_recommendations: list[dict] | None = None
+    twin_intelligence: list[dict] | None = None
 
 
 class SimulateScenariosResponse(BaseModel):
@@ -135,6 +145,11 @@ async def run_agent(req: MissionRequest):
 
     twin_memory.update_from_agent_result(result)
 
+    root_cause = result.get("root_cause_analysis")
+    predictive_risk = result.get("predictive_risk")
+    experiment_recs = result.get("experiment_recommendations")
+    twin_intel = result.get("twin_intelligence")
+
     return AgentResponse(
         mission=result["mission"],
         evaluation=result["evaluation"],
@@ -143,6 +158,15 @@ async def run_agent(req: MissionRequest):
         reasoning=result["reasoning"],
         plan=result["plan"],
         world_state=_clean_world_state(result["world_state"]),
+        attack_model=result.get("attack_model", "generic"),
+        root_cause_analysis=asdict(root_cause) if root_cause else None,
+        predictive_risk=asdict(predictive_risk) if predictive_risk else None,
+        experiment_recommendations=(
+            [asdict(r) for r in experiment_recs] if experiment_recs else None
+        ),
+        twin_intelligence=(
+            [asdict(i) for i in twin_intel] if twin_intel else None
+        ),
     )
 
 
@@ -173,6 +197,11 @@ async def simulate_scenarios(req: SimulateScenariosRequest):
         state = agent.run(mission=req.mission, world_state=ws)
         final_ws = _clean_world_state(state["world_state"])
 
+        root_cause = state.get("root_cause_analysis")
+        predictive_risk = state.get("predictive_risk")
+        experiment_recs = state.get("experiment_recommendations")
+        twin_intel = state.get("twin_intelligence")
+
         results.append(
             ScenarioSimulationResult(
                 scenario=scenario,
@@ -182,6 +211,14 @@ async def simulate_scenarios(req: SimulateScenariosRequest):
                 evaluation=final_ws.get("evaluation", {}),
                 recommendation=state.get("recommendation", ""),
                 confidence=state.get("confidence", 0.0),
+                root_cause_analysis=asdict(root_cause) if root_cause else None,
+                predictive_risk=asdict(predictive_risk) if predictive_risk else None,
+                experiment_recommendations=(
+                    [asdict(r) for r in experiment_recs] if experiment_recs else None
+                ),
+                twin_intelligence=(
+                    [asdict(i) for i in twin_intel] if twin_intel else None
+                ),
             )
         )
 

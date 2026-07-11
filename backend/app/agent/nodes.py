@@ -7,8 +7,11 @@ LangGraph StateGraph.
 
 import logging
 
+from ..analysis.experiment_planner import ExperimentPlanner
+from ..analysis.predictive_risk import PredictiveRiskAnalysis, PredictiveRiskEngine
+from ..analysis.root_cause import RootCauseAnalysis, RootCauseAnalyzer
+from ..analysis.twin_intelligence import TwinIntelligenceEngine
 from ..tools.router import tool_router
-from ..tools.attack_models import get_behaviour
 from .curiosity import generate_questions
 from .experiment import design_experiments
 from .experiment_analysis import ExperimentAnalysis, analyze_experiments
@@ -30,28 +33,6 @@ _FULL_PIPELINE = [
     "analyze_containment",
     "evaluate_resilience",
 ]
-
-_GOAL_TO_TOOL_QUEUE: dict[str, list[str]] = {
-    "assess_resilience": list(_FULL_PIPELINE),
-    # Backward-compat alias
-    "assess_ransomware_resilience": list(_FULL_PIPELINE),
-    # Single-step goals (for partial runs / testing)
-    "build_digital_twin": ["build_twin"],
-    "find_attack_paths": ["plan_attack"],
-    "simulate_attack": ["simulate_attack"],
-    "analyze_containment": ["analyze_containment"],
-    "evaluate_resilience": ["evaluate_resilience"],
-}
-
-
-def observe_node(state: AgentState) -> AgentState:
-    """Gather context from the mission and world state.
-
-    TODO: implement data collection, external observation, or sensor input.
-    """
-    logger.debug("node entered: Observe")
-    logger.debug("node exited: Observe")
-    return state
 
 
 def reason_node(state: AgentState) -> AgentState:
@@ -86,33 +67,15 @@ def reason_node(state: AgentState) -> AgentState:
 def plan_node(state: AgentState) -> AgentState:
     """Translate the current goal into a human-readable plan (no tool names)."""
     logger.debug("node entered: Plan")
-    goal = state.get("current_goal", "")
     attack_model = state.get("attack_model", "generic")
-
-    if goal in ("assess_resilience", "assess_ransomware_resilience"):
-        state["plan"] = [
-            f"Classify mission as {attack_model} assessment",
-            "Build the digital twin",
-            "Discover attack paths",
-            "Simulate attack progression",
-            "Evaluate containment strategies",
-            "Evaluate cyber resilience",
-        ]
-    elif goal == "build_digital_twin":
-        state["plan"] = [
-            "Acquire network topology and asset inventory",
-            "Construct digital twin from asset data",
-        ]
-    elif goal == "find_attack_paths":
-        state["plan"] = [
-            "Identify entry points and target assets",
-            "Enumerate all possible attack paths through the network",
-        ]
-    elif goal:
-        state["plan"] = [f"Work toward goal: {goal}"]
-    else:
-        state["plan"] = ["Analyse the mission and determine next steps"]
-
+    state["plan"] = [
+        f"Classify mission as {attack_model} assessment",
+        "Build the digital twin",
+        "Discover attack paths",
+        "Simulate attack progression",
+        "Evaluate containment strategies",
+        "Evaluate cyber resilience",
+    ]
     logger.debug("node exited: Plan")
     return state
 
@@ -124,8 +87,7 @@ def select_tool_node(state: AgentState) -> AgentState:
     between the reasoning layer and the tool layer.
     """
     logger.debug("node entered: SelectTool")
-    goal = state.get("current_goal", "")
-    state["tool_queue"] = list(_GOAL_TO_TOOL_QUEUE.get(goal, []))
+    state["tool_queue"] = list(_FULL_PIPELINE)
     logger.debug("node exited: SelectTool")
     return state
 
@@ -198,6 +160,144 @@ def evaluate_node(state: AgentState) -> AgentState:
     state["experiment_analysis"] = analyze_experiments(experiment_results)
 
     logger.debug("node exited: Evaluate")
+    return state
+
+
+def root_cause_node(state: AgentState) -> AgentState:
+    """Analyse why the attack succeeded using deterministic root cause analysis.
+
+    Runs after Evaluate (experiment analysis) and before Respond.
+    Produces a structured ``RootCauseAnalysis`` stored in
+    ``state["root_cause_analysis"]``.
+    """
+    logger.debug("node entered: RootCause")
+    ws = state.get("world_state", {})
+    sim = ws.get("simulation") or {}
+    containment = ws.get("containment_analysis") or {}
+    attack_model = state.get("attack_model", "generic")
+
+    analyzer = RootCauseAnalyzer()
+    state["root_cause_analysis"] = analyzer.analyze(
+        world_state=ws,
+        simulation=sim,
+        containment_analysis=containment,
+        attack_model=attack_model,
+    )
+    logger.debug("node exited: RootCause")
+    return state
+
+
+def predictive_risk_node(state: AgentState) -> AgentState:
+    """Predict future cyber risk using deterministic scoring.
+
+    Runs after RootCause and before Respond.  Uses world state, simulation
+    data, twin memory frequencies, and root cause analysis to produce a
+    ``PredictiveRiskAnalysis`` stored in ``state["predictive_risk"]``.
+    """
+    logger.debug("node entered: PredictiveRisk")
+    ws = state.get("world_state", {})
+    sim = ws.get("simulation") or {}
+    root_cause = state.get("root_cause_analysis")
+
+    # Import twin_memory here to avoid circular imports
+    from ..memory.twin_memory import twin_memory
+
+    twin_memory_data = twin_memory.get_raw_frequencies()
+
+    root_cause_dict = None
+    if root_cause:
+        from dataclasses import asdict
+        root_cause_dict = asdict(root_cause)
+
+    engine = PredictiveRiskEngine()
+    state["predictive_risk"] = engine.predict(
+        world_state=ws,
+        simulation=sim,
+        twin_memory_data=twin_memory_data,
+        root_cause_analysis=root_cause_dict,
+    )
+    logger.debug("node exited: PredictiveRisk")
+    return state
+
+
+def experiment_planner_node(state: AgentState) -> AgentState:
+    """Recommend the next experiments using deterministic planning.
+
+    Runs after PredictiveRisk and before Respond.  Uses twin memory,
+    predictive risk analysis, root cause analysis, and world state to
+    produce a list of ``ExperimentRecommendation`` objects stored in
+    ``state["experiment_recommendations"]``.
+    """
+    logger.debug("node entered: ExperimentPlanner")
+    ws = state.get("world_state", {})
+    predictive_risk = state.get("predictive_risk")
+    root_cause = state.get("root_cause_analysis")
+
+    from ..memory.twin_memory import twin_memory
+
+    twin_memory_data = twin_memory.get_raw_frequencies()
+
+    predictive_risk_dict = None
+    if predictive_risk:
+        from dataclasses import asdict
+        predictive_risk_dict = asdict(predictive_risk)
+
+    root_cause_dict = None
+    if root_cause:
+        from dataclasses import asdict
+        root_cause_dict = asdict(root_cause)
+
+    planner = ExperimentPlanner()
+    state["experiment_recommendations"] = planner.plan(
+        twin_memory_data=twin_memory_data,
+        predictive_risk=predictive_risk_dict,
+        root_cause_analysis=root_cause_dict,
+        world_state=ws,
+    )
+    logger.debug("node exited: ExperimentPlanner")
+    return state
+
+
+def twin_intelligence_node(state: AgentState) -> AgentState:
+    """Discover patterns from historical knowledge in Twin Memory.
+
+    Runs after ExperimentPlanner and before Respond.  Uses twin memory
+    frequencies, predictive risk, root cause analysis, and experiment
+    recommendations to produce a list of ``TwinInsight`` objects stored
+    in ``state["twin_intelligence"]``.
+    """
+    logger.debug("node entered: TwinIntelligence")
+    predictive_risk = state.get("predictive_risk")
+    root_cause = state.get("root_cause_analysis")
+    experiment_recs = state.get("experiment_recommendations")
+
+    from ..memory.twin_memory import twin_memory
+
+    twin_memory_data = twin_memory.get_raw_frequencies()
+
+    predictive_risk_dict = None
+    if predictive_risk:
+        from dataclasses import asdict
+        predictive_risk_dict = asdict(predictive_risk)
+
+    root_cause_dict = None
+    if root_cause:
+        from dataclasses import asdict
+        root_cause_dict = asdict(root_cause)
+
+    experiment_recs_dicts = None
+    if experiment_recs:
+        from dataclasses import asdict
+        experiment_recs_dicts = [asdict(r) for r in experiment_recs]
+
+    engine = TwinIntelligenceEngine()
+    state["twin_intelligence"] = engine.generate(
+        twin_memory_data=twin_memory_data,
+        predictive_risk=predictive_risk_dict,
+        root_cause_analysis=root_cause_dict,
+        experiment_recommendations=experiment_recs_dicts,
+    )
+    logger.debug("node exited: TwinIntelligence")
     return state
 
 

@@ -1,11 +1,5 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-
-interface AgentResult {
-  evaluation: string
-  confidence: number
-  plan: string[]
-  recommendation: string
-}
+import type { AgentResult } from "@/lib/types"
 
 interface ResultCardProps {
   result: AgentResult

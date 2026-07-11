@@ -2,7 +2,7 @@
 
 import { ArrowDown } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-import type { Strategy, BeforeAfterShape } from "./types"
+import type { Strategy, BeforeAfterShape } from "@/lib/types"
 
 interface ComparisonCardProps {
   beforeAfter: BeforeAfterShape | null

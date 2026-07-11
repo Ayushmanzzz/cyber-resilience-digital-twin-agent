@@ -4,6 +4,8 @@ import { useState } from "react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Loader2, ArrowDown, ShieldCheck } from "lucide-react"
+import type { Asset, CounterfactualResponse } from "@/lib/types"
+import { compareScenarios } from "@/lib/api/comparison"
 
 type ChangeType = "enable_mfa" | "disable_asset" | "block_connection" | "isolate_asset"
 
@@ -19,30 +21,6 @@ const CHANGE_DESCRIPTIONS: Record<ChangeType, string> = {
   disable_asset: "Removes the selected asset from the network",
   block_connection: "Blocks communication between two assets",
   isolate_asset: "Disconnects the selected asset from all peers",
-}
-
-interface Asset {
-  id: string
-  type?: string
-  critical?: boolean
-  connected_to?: string[]
-}
-
-interface ComparisonMetrics {
-  risk_before: string
-  risk_after: string
-  assets_impacted_before: number
-  assets_impacted_after: number
-  maximum_depth_before: number
-  maximum_depth_after: number
-  critical_assets_saved: number
-  recommended_strategy: string | null
-}
-
-interface CounterfactualResponse {
-  baseline: Record<string, unknown>
-  counterfactual: Record<string, unknown>
-  comparison: ComparisonMetrics
 }
 
 interface WhatIfPanelProps {
@@ -110,18 +88,7 @@ export function WhatIfPanel({ assets, worldState, mission }: WhatIfPanelProps) {
     }
 
     try {
-      const res = await fetch("http://localhost:8000/compare-scenarios", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
-
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(text || `Server error: ${res.status}`)
-      }
-
-      const data: CounterfactualResponse = await res.json()
+      const data = await compareScenarios(mission, worldState, payload.change as Record<string, unknown>)
       setResult(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Comparison failed.")

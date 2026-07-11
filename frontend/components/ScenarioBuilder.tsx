@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent } from "@/components/ui/card"
 import { type Scenario } from "@/lib/types"
 import { scenarioTemplates, type ScenarioTemplate } from "@/lib/scenarioTemplates"
+import { parseScenario } from "@/lib/api/scenario"
 
 type CreationMethod = "template" | "nl" | "manual"
 
@@ -58,22 +59,12 @@ export function ScenarioBuilder({ entryPoint, onCancel, onCreate }: ScenarioBuil
     setParseError(null)
 
     try {
-      const res = await fetch("http://localhost:8000/parse-scenario", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: description.trim() }),
-      })
+      const data = await parseScenario(description.trim())
 
-      if (!res.ok) {
-        throw new Error("Parse request failed")
-      }
-
-      const data = await res.json()
-
-      if (data.name) setName(data.name)
-      if (data.entry_point) setLocalEntryPoint(data.entry_point)
-      if (data.goal) setGoal(data.goal)
-      if (data.steps && data.steps.length > 0) setSteps(data.steps)
+      if (data.name) setName(data.name as string)
+      if (data.entry_point) setLocalEntryPoint(data.entry_point as string)
+      if (data.goal) setGoal(data.goal as string)
+      if (Array.isArray(data.steps) && data.steps.length > 0) setSteps(data.steps as string[])
     } catch {
       setParseError("Could not extract enough information. Please complete the remaining fields manually.")
     } finally {

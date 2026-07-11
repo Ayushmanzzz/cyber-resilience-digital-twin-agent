@@ -25,6 +25,46 @@ def _default_memory() -> dict:
     }
 
 
+# ── Shared frequency counting helpers ────────────────────────────────
+
+
+def _count_attack_paths(freqs: dict, attack_paths: list[list[str]]) -> None:
+    """Increment attack path frequency counters."""
+    for path in attack_paths:
+        path_key = " -> ".join(path)
+        freqs["attack_path_frequency"][path_key] = (
+            freqs["attack_path_frequency"].get(path_key, 0) + 1
+        )
+
+
+def _count_assets(freqs: dict, attack_paths: list[list[str]]) -> None:
+    """Increment asset attack frequency counters from attack paths."""
+    all_attacked: set[str] = set()
+    for path in attack_paths:
+        all_attacked.update(path)
+    for asset_id in all_attacked:
+        freqs["asset_attack_frequency"][asset_id] = (
+            freqs["asset_attack_frequency"].get(asset_id, 0) + 1
+        )
+
+
+def _count_entry_point(freqs: dict, entry_point: str) -> None:
+    """Increment entry point frequency counter."""
+    if entry_point:
+        freqs["entry_point_frequency"][entry_point] = (
+            freqs["entry_point_frequency"].get(entry_point, 0) + 1
+        )
+
+
+def _count_mitigations(freqs: dict, strategies: list[dict]) -> None:
+    """Increment mitigation frequency counters from strategy list."""
+    for strategy in strategies:
+        name = strategy.get("name", "Unknown")
+        freqs["mitigation_frequency"][name] = (
+            freqs["mitigation_frequency"].get(name, 0) + 1
+        )
+
+
 class TwinMemory:
     def __init__(self, path: str | None = None) -> None:
         self._path = Path(path) if path else _MEMORY_PATH
@@ -75,25 +115,11 @@ class TwinMemory:
             or agent_state.get("mission", "")
         )
 
-        if entry_point:
-            self._data["entry_point_frequency"][entry_point] = (
-                self._data["entry_point_frequency"].get(entry_point, 0) + 1
-            )
+        _count_entry_point(self._data, entry_point)
 
         attack_paths: list[list[str]] = ws.get("attack_paths") or []
-        for path in attack_paths:
-            path_key = " -> ".join(path)
-            self._data["attack_path_frequency"][path_key] = (
-                self._data["attack_path_frequency"].get(path_key, 0) + 1
-            )
-
-        all_attacked: set[str] = set()
-        for path in attack_paths:
-            all_attacked.update(path)
-        for asset_id in all_attacked:
-            self._data["asset_attack_frequency"][asset_id] = (
-                self._data["asset_attack_frequency"].get(asset_id, 0) + 1
-            )
+        _count_attack_paths(self._data, attack_paths)
+        _count_assets(self._data, attack_paths)
 
         if goal:
             self._data["goal_frequency"][goal] = (
@@ -102,11 +128,7 @@ class TwinMemory:
 
         containment: dict = ws.get("containment_analysis") or {}
         strategies: list[dict] = containment.get("strategies") or []
-        for strategy in strategies:
-            name = strategy.get("name", "Unknown")
-            self._data["mitigation_frequency"][name] = (
-                self._data["mitigation_frequency"].get(name, 0) + 1
-            )
+        _count_mitigations(self._data, strategies)
 
         graph = ws.get("graph")
         simulation: dict = ws.get("simulation") or {}
@@ -143,25 +165,11 @@ class TwinMemory:
         entry_point = scenario.get("entry_point") or updated_ws.get("entry_point") or ""
         goal = scenario.get("goal") or scenario.get("name") or ""
 
-        if entry_point:
-            self._data["entry_point_frequency"][entry_point] = (
-                self._data["entry_point_frequency"].get(entry_point, 0) + 1
-            )
+        _count_entry_point(self._data, entry_point)
 
         attack_paths: list[list[str]] = updated_ws.get("attack_paths") or []
-        for path in attack_paths:
-            path_key = " -> ".join(path)
-            self._data["attack_path_frequency"][path_key] = (
-                self._data["attack_path_frequency"].get(path_key, 0) + 1
-            )
-
-        all_attacked: set[str] = set()
-        for path in attack_paths:
-            all_attacked.update(path)
-        for asset_id in all_attacked:
-            self._data["asset_attack_frequency"][asset_id] = (
-                self._data["asset_attack_frequency"].get(asset_id, 0) + 1
-            )
+        _count_attack_paths(self._data, attack_paths)
+        _count_assets(self._data, attack_paths)
 
         if goal:
             self._data["goal_frequency"][goal] = (
@@ -169,11 +177,7 @@ class TwinMemory:
             )
 
         strategies: list[dict] = containment.get("strategies") or []
-        for strategy in strategies:
-            name = strategy.get("name", "Unknown")
-            self._data["mitigation_frequency"][name] = (
-                self._data["mitigation_frequency"].get(name, 0) + 1
-            )
+        _count_mitigations(self._data, strategies)
 
         best_strategy = evaluation.get("best_strategy")
         if best_strategy and isinstance(best_strategy, dict):

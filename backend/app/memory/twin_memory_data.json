@@ -1,46 +1,55 @@
 {
-  "simulation_count": 33,
+  "simulation_count": 59,
   "attack_model_frequency": {
-    "credential_theft": 1,
+    "credential_theft": 2,
     "insider_threat": 1,
-    "phishing": 1
+    "phishing": 5,
+    "ransomware": 20,
+    "generic": 1
   },
   "asset_attack_frequency": {
-    "Database": 22,
-    "HR-PC": 18,
-    "HR-Server": 21
+    "Database": 38,
+    "HR-PC": 28,
+    "HR-Server": 37
   },
   "entry_point_frequency": {
-    "HR-PC": 25,
+    "HR-PC": 35,
     "Database": 1,
-    "HR-Server": 3,
-    "DOES_NOT_EXIST": 2,
-    "Research-Share": 2
+    "HR-Server": 9,
+    "DOES_NOT_EXIST": 9,
+    "Research-Share": 2,
+    "Dev-Server": 2,
+    "VPN-Gateway": 1
   },
   "attack_path_frequency": {
-    "HR-PC -> HR-Server -> Database": 18,
+    "HR-PC -> HR-Server -> Database": 28,
     "Database": 1,
-    "HR-Server -> Database": 3
+    "HR-Server -> Database": 9
   },
   "goal_frequency": {
-    "Assess ransomware resilience": 5,
+    "Assess ransomware resilience": 6,
     "Encrypt Database": 4,
     "HR-Server": 6,
     "Database": 1,
-    "ransomware": 4,
-    "credential_theft": 2,
+    "ransomware": 17,
+    "credential_theft": 8,
     "Exfiltrate intellectual property and disrupt operations": 2,
     "Assess ransomware resilience of the enterprise network. Identify attack paths, simulate compromise propagation, evaluate containment strategies, compare mitigation effectiveness, and recommend a security roadmap.": 1,
     "Assess the impact of credential theft against the enterprise network. Identify possible lateral movement paths, evaluate compromised assets, compare defensive strategies, and recommend improvements.": 1,
     "Assess insider threat resilience. Determine which critical assets can be reached by a malicious employee and evaluate containment strategies.": 3,
     "Assess credential theft resilience.": 1,
     "Assess insider threat resilience.": 1,
-    "Assess phishing resilience": 1
+    "Assess phishing resilience": 1,
+    "Assess credential theft resilience": 1,
+    "Perform complete cyber resilience assessment": 1,
+    "Attacker compromises HR-PC through phishing and moves laterally to Database.": 1,
+    "Escalate to domain administrator privileges": 2,
+    "Establish encrypted tunnel into the internal network": 1
   },
   "mitigation_frequency": {
-    "Disable Compromised Endpoint": 23,
-    "Enable MFA": 31,
-    "Block Lateral Movement": 40
+    "Disable Compromised Endpoint": 39,
+    "Enable MFA": 67,
+    "Block Lateral Movement": 78
   },
   "critical_asset_impact_frequency": {}
 }

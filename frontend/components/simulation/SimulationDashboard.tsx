@@ -7,9 +7,19 @@ import { TimelineCard } from "./TimelineCard"
 import { ImpactCard } from "./ImpactCard"
 import { ContainmentCard } from "./ContainmentCard"
 import { ComparisonCard } from "./ComparisonCard"
-import { TwinIntelligenceCard, type TwinMemorySummary } from "./TwinIntelligenceCard"
-import { SecurityRoadmapCard, type RoadmapResponse } from "./SecurityRoadmapCard"
-import type { SimulationShape, EvaluationShape, BeforeAfterShape } from "./types"
+import { TwinIntelligenceCard } from "./TwinIntelligenceCard"
+import { RootCauseCard } from "./RootCauseCard"
+import type { RootCauseAnalysis } from "./RootCauseCard"
+import { PredictiveRiskCard } from "./PredictiveRiskCard"
+import type { PredictiveRiskAnalysis } from "./PredictiveRiskCard"
+import { ExperimentPlannerCard } from "./ExperimentPlannerCard"
+import type { ExperimentRecommendation } from "./ExperimentPlannerCard"
+import { TwinIntelligenceInsightsCard } from "./TwinIntelligenceInsightsCard"
+import type { TwinInsight } from "./TwinIntelligenceInsightsCard"
+import type { TwinMemorySummary } from "@/lib/types"
+import { SecurityRoadmapCard } from "./SecurityRoadmapCard"
+import type { RoadmapResponse } from "@/lib/types"
+import type { SimulationShape, EvaluationShape, BeforeAfterShape } from "@/lib/types"
 
 interface SimulationDashboardProps {
   attackType: string
@@ -22,6 +32,10 @@ interface SimulationDashboardProps {
   beforeAfter: BeforeAfterShape | null
   twinMemory: TwinMemorySummary | null
   roadmap: RoadmapResponse | null
+  rootCauseAnalysis: RootCauseAnalysis | null
+  predictiveRisk: PredictiveRiskAnalysis | null
+  experimentRecommendations: ExperimentRecommendation[] | null
+  twinIntelligence: TwinInsight[] | null
 }
 
 export function SimulationDashboard({
@@ -35,6 +49,10 @@ export function SimulationDashboard({
   beforeAfter,
   twinMemory,
   roadmap,
+  rootCauseAnalysis,
+  predictiveRisk,
+  experimentRecommendations,
+  twinIntelligence,
 }: SimulationDashboardProps) {
   return (
     <div className="space-y-6">
@@ -58,6 +76,14 @@ export function SimulationDashboard({
         overallRisk={evaluation.overall_risk}
         confidence={evaluation.confidence}
       />
+
+      <RootCauseCard analysis={rootCauseAnalysis} />
+
+      <PredictiveRiskCard analysis={predictiveRisk} />
+
+      <ExperimentPlannerCard recommendations={experimentRecommendations} />
+
+      <TwinIntelligenceInsightsCard insights={twinIntelligence} />
 
       <AttackPathCard attackPaths={attackPaths} />
 

@@ -22,18 +22,13 @@ def _freq_summary(
 def _estimate_reduction(
     mitigation_name: str,
     freqs: dict[str, Any],
-) -> tuple[str, str]:
-    """Return (expected_risk_reduction description, confidence) for a mitigation."""
+) -> tuple[str, str, float]:
+    """Return (expected_risk_reduction, effort, confidence) for a mitigation."""
     sim_count = freqs.get("simulation_count", 0)
     if sim_count == 0:
-        return ("No data available", 0.0)
+        return ("No data available", "Medium", 0.0)
 
-    crit_freq = freqs.get("critical_asset_impact_frequency", {})
     mit_freq = freqs.get("mitigation_frequency", {})
-    entry_freq = freqs.get("entry_point_frequency", {})
-
-    crit_count = sum(crit_freq.values()) if crit_freq else 0
-    entry_count = len(entry_freq)
     mit_count = mit_freq.get(mitigation_name, 0)
 
     # Deterministic estimate based on known containment strategy effects
@@ -63,6 +58,76 @@ def _estimate_reduction(
     return reduction_desc, effort, confidence
 
 
+def _score_item(
+    title: str,
+    evidence_key: str,
+    count: int,
+    sim_count: int,
+    crit_freq: dict[str, int],
+    total_attacks: int,
+    mitigation_freq: dict[str, int],
+) -> float:
+    """Calculate a raw score for a roadmap item."""
+    freq_score = count / max(total_attacks, 1)
+    crit_score = len(crit_freq) / max(sim_count, 1) if sim_count else 0
+    return freq_score * 0.5 + crit_score * 0.3 + min(sim_count / 10, 1) * 0.2
+
+
+def _build_evidence(
+    title: str,
+    evidence_key: str,
+    count: int,
+    sim_count: int,
+    mitigation_freq: dict[str, int],
+    entry_point_freq: dict[str, int],
+    crit_freq: dict[str, int],
+) -> str:
+    """Build the supporting_evidence string for a roadmap item."""
+    evidence_parts = []
+    if count > 0:
+        evidence_parts.append(f"Observed {count} time(s) across {sim_count} simulation(s).")
+    if evidence_key in mitigation_freq:
+        evidence_parts.append(f"Mitigation recommended {mitigation_freq[evidence_key]} time(s).")
+    if evidence_key in entry_point_freq:
+        eps = _freq_summary(entry_point_freq, 2)
+        evidence_parts.append(f"Top entry points: {', '.join(e['key'] for e in eps)}.")
+    if crit_freq:
+        crits = _freq_summary(crit_freq, 2)
+        evidence_parts.append(f"Critical assets impacted: {', '.join(e['key'] for e in crits)}.")
+    return " ".join(evidence_parts) if evidence_parts else "No data available"
+
+
+def _create_item(
+    title: str,
+    evidence_key: str,
+    evidence_freq: dict[str, int],
+    freqs: dict[str, Any],
+) -> dict[str, Any]:
+    """Create a complete roadmap item with score and evidence."""
+    sim_count = freqs.get("simulation_count", 0)
+    asset_attack_freq = freqs.get("asset_attack_frequency", {})
+    entry_point_freq = freqs.get("entry_point_frequency", {})
+    mitigation_freq = freqs.get("mitigation_frequency", {})
+    crit_freq = freqs.get("critical_asset_impact_frequency", {})
+
+    total_attacks = sum(asset_attack_freq.values()) or 1
+    count = evidence_freq.get(evidence_key, 0)
+
+    reduction_desc, effort, confidence = _estimate_reduction(title, freqs)
+    raw_score = _score_item(title, evidence_key, count, sim_count, crit_freq, total_attacks, mitigation_freq)
+    supporting_evidence = _build_evidence(title, evidence_key, count, sim_count, mitigation_freq, entry_point_freq, crit_freq)
+
+    return {
+        "title": title,
+        "reason": f"Recommended based on {count} occurrence(s) in historical simulations.",
+        "expected_risk_reduction": reduction_desc,
+        "implementation_effort": effort,
+        "confidence": round(confidence, 2),
+        "supporting_evidence": supporting_evidence,
+        "_score": round(raw_score, 4),
+    }
+
+
 def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
     """Generate a deterministic set of roadmap items from twin-memory frequencies."""
 
@@ -74,49 +139,14 @@ def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
     crit_freq = freqs.get("critical_asset_impact_frequency", {})
 
     total_attacks = sum(asset_attack_freq.values()) or 1
-    total_entry = sum(entry_point_freq.values()) or 1
-    total_mitigations = sum(mitigation_freq.values()) or 1
-
-    # ── Helper to build a single item ────────────────────────────
-    def _item(title: str, evidence_key: str, evidence_freq: dict[str, int]) -> dict:
-        count = evidence_freq.get(evidence_key, 0)
-        # Score: frequency weight + critical asset weight + simulation count weight
-        freq_score = count / max(total_attacks, 1)
-        crit_score = len(crit_freq) / max(sim_count, 1) if sim_count else 0
-        raw_score = freq_score * 0.5 + crit_score * 0.3 + min(sim_count / 10, 1) * 0.2
-
-        reduction_desc, effort, confidence = _estimate_reduction(title, freqs)
-
-        evidence_parts = []
-        if count > 0:
-            evidence_parts.append(f"Observed {count} time(s) across {sim_count} simulation(s).")
-        if evidence_key in mitigation_freq:
-            evidence_parts.append(f"Mitigation recommended {mitigation_freq[evidence_key]} time(s).")
-        if evidence_key in entry_point_freq:
-            eps = _freq_summary(entry_point_freq, 2)
-            evidence_parts.append(f"Top entry points: {', '.join(e['key'] for e in eps)}.")
-        if crit_freq:
-            crits = _freq_summary(crit_freq, 2)
-            evidence_parts.append(f"Critical assets impacted: {', '.join(e['key'] for e in crits)}.")
-
-        return {
-            "title": title,
-            "reason": f"Recommended based on {count} occurrence(s) in historical simulations.",
-            "expected_risk_reduction": reduction_desc,
-            "implementation_effort": effort,
-            "confidence": round(confidence, 2),
-            "supporting_evidence": " ".join(evidence_parts) if evidence_parts else "No data available",
-            "_score": round(raw_score, 4),
-        }
 
     items: list[dict] = []
 
     # 1. Enable MFA
-    mfa_count = mitigation_freq.get("Enable MFA", 0)
-    items.append(_item("Enable Multi-Factor Authentication", "Enable MFA", mitigation_freq))
+    items.append(_create_item("Enable Multi-Factor Authentication", "Enable MFA", mitigation_freq, freqs))
 
     # 2. Block Lateral Movement
-    blm = _item("Block Lateral Movement", "Block Lateral Movement", mitigation_freq)
+    blm = _create_item("Block Lateral Movement", "Block Lateral Movement", mitigation_freq, freqs)
     # Boost score if attack paths are long
     paths = list(attack_path_freq.items())
     if paths:
@@ -125,7 +155,7 @@ def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
     items.append(blm)
 
     # 3. Network Segmentation
-    ns = _item("Network Segmentation", "Network Segmentation", mitigation_freq)
+    ns = _create_item("Network Segmentation", "Network Segmentation", mitigation_freq, freqs)
     # Boost score when attack depth frequently exceeds 3
     if paths and sim_count > 0:
         deep_paths = sum(c for p, c in paths if len(p.split(" -> ")) >= 4)
@@ -134,7 +164,7 @@ def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
     items.append(ns)
 
     # 4. Disable Compromised Endpoint
-    dce = _item("Disable Compromised Endpoint", "Disable Compromised Endpoint", mitigation_freq)
+    dce = _create_item("Disable Compromised Endpoint", "Disable Compromised Endpoint", mitigation_freq, freqs)
     crit_count = sum(crit_freq.values())
     dce["_score"] += min(crit_count / max(total_attacks, 1) * 0.3, 0.3)
     items.append(dce)
@@ -143,7 +173,7 @@ def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
     top_entry = _freq_summary(entry_point_freq, 1)
     ep_title = f"Harden Entry Point: {top_entry[0]['key']}" if top_entry else "Harden Top Entry Points"
     ep_count = top_entry[0]["count"] if top_entry else 0
-    ep_item = _item(ep_title, top_entry[0]["key"] if top_entry else "", entry_point_freq)
+    ep_item = _create_item(ep_title, top_entry[0]["key"] if top_entry else "", entry_point_freq, freqs)
     ep_item["_score"] += min(ep_count / max(sim_count, 1) * 0.4, 0.4)
     items.append(ep_item)
 
@@ -152,7 +182,7 @@ def _build_items(freqs: dict[str, Any]) -> list[dict[str, Any]]:
         top_crit = _freq_summary(crit_freq, 1)
         ca_title = f"Isolate Critical Asset: {top_crit[0]['key']}" if top_crit else "Isolate Critical Assets"
         ca_count = top_crit[0]["count"] if top_crit else 0
-        ca_item = _item(ca_title, top_crit[0]["key"] if top_crit else "", crit_freq)
+        ca_item = _create_item(ca_title, top_crit[0]["key"] if top_crit else "", crit_freq, freqs)
         ca_item["_score"] += min(ca_count / max(total_attacks, 1) * 0.4, 0.4)
         items.append(ca_item)
 

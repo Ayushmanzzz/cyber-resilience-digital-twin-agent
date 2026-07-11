@@ -1,7 +1,7 @@
 "use client"
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-import type { TimelineEntry } from "./types"
+import type { TimelineEntry } from "@/lib/types"
 
 interface TimelineCardProps {
   timelines: TimelineEntry[]

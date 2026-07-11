@@ -1,24 +1,9 @@
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { RoadmapItem, RoadmapResponse } from "@/lib/types"
 
-export interface RoadmapItem {
-  priority: number
-  title: string
-  reason: string
-  expected_risk_reduction: string
-  implementation_effort: string
-  confidence: number
-  supporting_evidence: string
-}
-
-export interface RoadmapResponse {
-  overall_goal: string
-  current_risk: string
-  projected_risk: string
-  roadmap: RoadmapItem[]
-  summary: string
-}
+export type { RoadmapItem, RoadmapResponse }
 
 interface SecurityRoadmapCardProps {
   roadmap: RoadmapResponse | null

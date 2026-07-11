@@ -7,7 +7,6 @@ mission and produce a structured reasoning trace with a clear next goal.
 
 import json
 import logging
-import re
 
 from langchain_ollama import ChatOllama
 
@@ -15,66 +14,15 @@ from app.config import settings
 
 logger = logging.getLogger("llm")
 
-_ALLOWED_GOALS = frozenset({
-    "build_digital_twin",
-    "find_attack_paths",
-    "assess_resilience",
-    "assess_ransomware_resilience",
-    "simulate_attack",
-    "analyze_containment",
-    "evaluate_resilience",
-})
-
-_GOAL_ALIASES: dict[str, str] = {
-    # Digital twin
-    "build_digital_twin": "assess_resilience",
-    "build a digital twin": "assess_resilience",
-    "build digital twin": "assess_resilience",
-    "construct digital twin": "assess_resilience",
-    # Attack paths
-    "find_attack_paths": "assess_resilience",
-    "find attack paths": "assess_resilience",
-    "find attack path": "assess_resilience",
-    "discover attack paths": "assess_resilience",
-    # Universal assessment
-    "assess_resilience": "assess_resilience",
-    "assess resilience": "assess_resilience",
-    "cyber resilience assessment": "assess_resilience",
-    "resilience assessment": "assess_resilience",
-    "perform assessment": "assess_resilience",
-    # Backward-compat alias
-    "assess_ransomware_resilience": "assess_resilience",
-    "assess ransomware resilience": "assess_resilience",
-    "ransomware assessment": "assess_resilience",
-    # Simulation / containment / evaluation
-    "simulate_attack": "assess_resilience",
-    "simulate attack": "assess_resilience",
-    "attack simulation": "assess_resilience",
-    "analyze_containment": "assess_resilience",
-    "analyze containment": "assess_resilience",
-    "containment analysis": "assess_resilience",
-    "evaluate_resilience": "assess_resilience",
-    "evaluate resilience": "assess_resilience",
-    "resilience evaluation": "assess_resilience",
-}
+# Every assessment mission executes the same pipeline — only the
+# attack model (set by the Mission Intent Parser) changes.
+# The goal is always normalized to "assess_resilience".
+_GOAL = "assess_resilience"
 
 
 def _normalise_goal(raw: str, mission: str = "") -> str:
-    """Map a raw goal string to the universal ``assess_resilience`` goal.
-
-    Every assessment mission executes the same pipeline — only the
-    attack model (set by the Mission Intent Parser) changes.
-    """
-    key = raw.strip().lower()
-    key = re.sub(r"[^a-z0-9_ ]", "", key)
-    key = re.sub(r"\s+", " ", key)
-
-    canonical = _GOAL_ALIASES.get(key)
-    if canonical is not None:
-        return canonical
-
-    logger.warning("Unknown goal %r – defaulting to assess_resilience", raw)
-    return "assess_resilience"
+    """Map any raw goal string to the universal ``assess_resilience`` goal."""
+    return _GOAL
 
 
 _SYSTEM_PROMPT = (

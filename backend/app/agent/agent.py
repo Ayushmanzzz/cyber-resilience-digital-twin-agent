@@ -7,10 +7,10 @@ to interact with the graph directly.
 
 import logging
 
-from .curiosity import Question
-from .experiment import Experiment
+from ..analysis.experiment_planner import ExperimentRecommendation
+from ..analysis.predictive_risk import PredictiveRiskAnalysis
+from ..analysis.root_cause import RootCauseAnalysis
 from .experiment_analysis import ExperimentAnalysis
-from .hypothesis import Hypothesis
 from .state import AgentState
 from .twin_context import TwinContext
 from .workflow import agent_workflow
@@ -66,6 +66,10 @@ class DigitalTwinAgent:
             "experiments": [],
             "experiment_analysis": ExperimentAnalysis(),
             "attack_model": "generic",
+            "root_cause_analysis": RootCauseAnalysis(),
+            "predictive_risk": PredictiveRiskAnalysis(),
+            "experiment_recommendations": [],
+            "twin_intelligence": [],
         }
 
         final_state = self._workflow.invoke(initial_state)

@@ -1,15 +1,9 @@
 "use client"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import type { TwinMemorySummary } from "@/lib/types"
 
-export interface TwinMemorySummary {
-  simulation_count: number
-  top_attacked_assets: { asset: string; count: number }[]
-  top_entry_points: { entry_point: string; count: number }[]
-  most_common_attack_paths: { path: string; count: number }[]
-  most_impacted_critical_assets: { asset: string; count: number }[]
-  most_recommended_mitigations: { mitigation: string; count: number }[]
-}
+export type { TwinMemorySummary }
 
 interface TwinIntelligenceCardProps {
   memory: TwinMemorySummary | null

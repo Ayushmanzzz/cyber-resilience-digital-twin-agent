@@ -10,15 +10,9 @@ import {
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { AssetNode, type AssetNodeData } from "./AssetNode"
+import type { Asset } from "@/lib/types"
 
 const nodeTypes = { assetNode: AssetNode }
-
-interface Asset {
-  id: string
-  type?: string
-  critical?: boolean
-  connected_to?: string[]
-}
 
 interface NetworkGraphProps {
   assets: Asset[]

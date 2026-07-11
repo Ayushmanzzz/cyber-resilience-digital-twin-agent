@@ -1,5 +1,9 @@
 from typing import TypedDict
 
+from ..analysis.experiment_planner import ExperimentRecommendation
+from ..analysis.predictive_risk import PredictiveRiskAnalysis
+from ..analysis.root_cause import RootCauseAnalysis
+from ..analysis.twin_intelligence import TwinInsight
 from .curiosity import Question
 from .experiment import Experiment
 from .experiment_analysis import ExperimentAnalysis
@@ -32,3 +36,7 @@ class AgentState(TypedDict):
     attack_model: str
     experiments: list[Experiment]
     experiment_analysis: ExperimentAnalysis
+    root_cause_analysis: RootCauseAnalysis
+    predictive_risk: PredictiveRiskAnalysis
+    experiment_recommendations: list[ExperimentRecommendation]
+    twin_intelligence: list[TwinInsight]

@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { LoadingSpinner } from "@/components/LoadingSpinner"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
+import { runAgent } from "@/lib/api/agent"
 
 interface MissionFormProps {
   onResult: (result: unknown) => void
@@ -44,21 +45,7 @@ export function MissionForm({ onResult }: MissionFormProps) {
     setLoading(true)
 
     try {
-      const res = await fetch("http://localhost:8000/run-agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mission,
-          world_state: worldState ?? {},
-        }),
-      })
-
-      if (!res.ok) {
-        const text = await res.text()
-        throw new Error(text || `Server error: ${res.status}`)
-      }
-
-      const data = await res.json()
+      const data = await runAgent(mission, worldState ?? {})
       onResult(data)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Network error. Is the backend running?")

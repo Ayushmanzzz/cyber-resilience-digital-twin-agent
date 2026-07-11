@@ -1,7 +1,7 @@
 "use client"
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-import type { Strategy } from "./types"
+import type { Strategy } from "@/lib/types"
 
 interface ContainmentCardProps {
   bestStrategy: Strategy | null
